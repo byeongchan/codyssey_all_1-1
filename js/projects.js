@@ -58,20 +58,29 @@ const projectNotes = {
 };
 showcases.forEach(({repo,title,summary}) => {projectNotes[repo] = [title,summary];});
 
+function projectText(name, description) {
+  const text = description?.trim() || '';
+  const separator = text.indexOf('|');
+  if (separator >= 0) {
+    return [text.slice(0, separator).trim() || name, text.slice(separator + 1).trim()];
+  }
+  const [title, summary] = projectNotes[name] || [];
+  return [title || name, text || summary];
+}
+
 function projectCard({name,description,language,updated_at}) {
   const card = document.createElement('article');
   card.className = 'card';
   card.innerHTML = `<h3><a href="https://github.com/byeongchan/${encodeURIComponent(name)}"></a></h3><p></p><div></div>`;
-  const note = projectNotes[name];
-  card.querySelector('a').textContent = note?.[0] || name;
-  if (note) {
+  const [title, detail] = projectText(name, description);
+  card.querySelector('a').textContent = title;
+  if (title !== name) {
     const id = document.createElement('code');
     id.textContent = name;
     card.querySelector('h3').after(id);
   }
-  description = note?.[1] || description;
   const summary = card.querySelector('p');
-  if (description) summary.textContent = description;
+  if (detail) summary.textContent = detail;
   else summary.remove();
   const meta = card.querySelector('div');
   const tag = document.createElement('span');
@@ -82,6 +91,9 @@ function projectCard({name,description,language,updated_at}) {
 }
 function renderProjects() {
   const {phase,items,language} = projectState;
+  const status = document.querySelector('#repo-status');
+  status.hidden = phase !== 'stale';
+  status.textContent = phase === 'stale' ? '목록을 갱신하지 못해 마지막으로 저장한 결과를 표시합니다.' : '';
   more.hidden = true;
   filters.replaceChildren();
   repoGrid.replaceChildren();
@@ -132,7 +144,39 @@ more.addEventListener('click', () => {
   renderCards();
   repoGrid.children[firstNew]?.querySelector('a').focus({preventScroll:true});
 });
+const projectCacheKey = 'byeongchan:codyssey:v1';
+const cacheLifetime = 30 * 60 * 1000;
+
+function readProjectCache() {
+  try {
+    const cache = JSON.parse(localStorage.getItem(projectCacheKey));
+    if (!Number.isFinite(cache?.savedAt) || cache.savedAt > Date.now()) return null;
+    if (!Array.isArray(cache.items) || !cache.items.every(item =>
+      typeof item?.name === 'string' && /codyssey/i.test(item.name) &&
+      [item.description, item.language, item.updated_at].every(value =>
+        value == null || typeof value === 'string'))) return null;
+    return cache;
+  } catch {
+    return null;
+  }
+}
+
+function saveProjectCache(items) {
+  try {
+    localStorage.setItem(projectCacheKey, JSON.stringify({savedAt:Date.now(), items}));
+  } catch {
+    // Storage may be disabled or full. Keep rendering the live results.
+  }
+}
+
 async function loadProjects() {
+  const cache = readProjectCache();
+  if (cache && Date.now() - cache.savedAt < cacheLifetime) {
+    projectState.items = cache.items;
+    projectState.phase = 'success';
+    renderProjects();
+    return;
+  }
   projectState.phase = 'loading';
   renderProjects();
   try {
@@ -147,10 +191,13 @@ async function loadProjects() {
       if (batch.length < 100) break;
       page++;
     }
-    projectState.items = repos.filter(({name}) => /codyssey/i.test(name));
+    projectState.items = repos.filter(({name}) => /codyssey/i.test(name))
+      .map(({name,description,language,updated_at}) => ({name,description,language,updated_at}));
+    saveProjectCache(projectState.items);
     projectState.phase = 'success';
   } catch {
-    projectState.phase = 'error';
+    projectState.items = cache?.items || [];
+    projectState.phase = cache ? 'stale' : 'error';
   }
   renderProjects();
 }

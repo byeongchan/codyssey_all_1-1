@@ -71,6 +71,8 @@
 - **CSS 변수**로 `:root`에 색상, 글꼴, 간격을 정의하고 `[data-theme="dark"]`에서 테마별 값을 변경합니다.
 - 버튼과 카드에는 `:hover`와 `transition`을 적용하고 카드에는 `box-shadow`를 사용했습니다.
 
+**모바일 퍼스트**로 좁은 화면에서 본문을 읽고 메뉴를 조작하기 쉽도록 기본 레이아웃을 정했습니다. 화면이 넓어지면 `min-width` 미디어 쿼리로 열 수와 간격을 늘립니다. 작업실 배경도 모바일용 WebP로 교체해 작은 화면에서 데스크톱용 배경까지 내려받는 부담을 줄였습니다.
+
 | 주요 화면 너비 | 레이아웃 |
 | --- | --- |
 | 768px 미만 | 모바일 기본 스타일, 햄버거 메뉴, 세로형 작업실 배경 |
@@ -132,13 +134,22 @@ Projects 영역이 화면에서 400px 이내로 가까워지면 `loadProjects()`
 
 ## 5. 이벤트 → 상태 변경 → 화면 업데이트
 
-외부 JavaScript 파일을 `defer`로 불러옵니다. `querySelector`와 `querySelectorAll`로 요소를 선택하고 `addEventListener`로 이벤트를 연결했습니다.
+### 5.1 이벤트 연결 방식
+
+외부 JavaScript 파일을 `defer`로 불러오고 `addEventListener`로 이벤트를 연결했습니다. HTML에 `onclick` 같은 인라인 이벤트 속성을 넣지 않아 마크업과 동작을 따로 관리할 수 있습니다. 예를 들어 메뉴를 닫는 조건이 바뀌면 [js/main.js](js/main.js)에서 관련 로직을 찾아 수정할 수 있습니다.
+
+언어 필터에는 **이벤트 위임**을 적용했습니다. 버튼에서 발생한 클릭 이벤트가 부모인 `#filters`로 전달되면 `closest('button[data-language]')`로 선택한 버튼을 찾습니다. 필터를 다시 그려도 부모 요소는 그대로 남으므로 새 버튼마다 이벤트를 다시 연결할 필요가 없습니다.
+
+### 5.2 프로젝트 상태와 화면 갱신
+
+[js/projects.js](js/projects.js)의 `projectState`에 요청 상태(`phase`), 저장소 목록(`items`), 선택 언어(`language`), 표시 개수(`limit`)를 모았습니다. 화면을 다시 그릴 때 이 객체를 기준으로 필터와 카드를 함께 갱신하므로 같은 상태에서 어떤 결과가 표시될지 예측할 수 있습니다. 예를 들어 **더 보기**로 12개까지 펼친 뒤 언어를 바꾸면 표시 개수를 6개로 초기화해 새 언어에 해당하는 카드만 최대 6개 보여 줍니다.
 
 | 사용자 행동 또는 요청 | 변경되는 상태 | DOM 업데이트 |
 | --- | --- | --- |
 | 테마 버튼 클릭 | 테마 선택값과 `localStorage` | `renderTheme()`가 `data-theme`와 버튼의 접근성 이름 변경 |
 | 저장소 요청 시작·완료 | `projectState.phase`, `projectState.items` | `renderProjects()`가 로딩, 카드, 빈 목록, 오류 중 해당 화면 표시 |
-| 언어 필터 클릭 | `projectState.language`, `projectState.limit` | `renderCards()`가 선택한 언어의 카드만 다시 표시 |
+| 언어 필터 클릭 | `projectState.language`, `projectState.limit` | `renderProjects()`가 필터 선택 표시를 갱신하고 `renderCards()`로 목록을 다시 그림 |
+| 프로젝트 더 보기 클릭 | `projectState.limit`을 6만큼 증가 | `renderCards()`가 카드 목록과 더 보기 버튼의 표시 여부를 갱신 |
 | 폼 입력 | 필드별 유효성 검사 결과 | `validate()`가 `aria-invalid`와 오류 문구의 `textContent` 변경 |
 
 [프로젝트 코드](js/projects.js)에서는 구조분해 할당으로 저장소의 이름, 설명, 언어와 수정일을 꺼냅니다. 화살표 함수와 `filter()`, `map()`, `forEach()`로 목록을 선별하고 카드와 필터 버튼을 생성합니다. 고정 마크업은 템플릿 리터럴과 `innerHTML`로 구성하고 API에서 받은 제목과 설명은 `textContent`로 넣습니다.

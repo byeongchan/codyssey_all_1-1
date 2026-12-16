@@ -114,13 +114,8 @@ function renderProjects() {
   ['All', ...languages].forEach(label => {
     const button = document.createElement('button');
     button.textContent = label;
+    button.dataset.language = label;
     button.setAttribute('aria-pressed', String(label === language));
-    button.addEventListener('click', () => {
-      projectState.language = label;
-      projectState.limit = pageSize;
-      renderProjects();
-      filters.querySelector('[aria-pressed=true]').focus({preventScroll:true});
-    });
     filters.append(button);
   });
   renderCards();
@@ -138,6 +133,14 @@ function renderCards() {
   repoGrid.replaceChildren(...visible.slice(0,limit).map(projectCard));
   more.hidden = visible.length <= limit;
 }
+filters.addEventListener('click', event => {
+  const button = event.target.closest('button[data-language]');
+  if (!button || !filters.contains(button)) return;
+  projectState.language = button.dataset.language;
+  projectState.limit = pageSize;
+  renderProjects();
+  filters.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+});
 more.addEventListener('click', () => {
   const firstNew = projectState.limit;
   projectState.limit += pageSize;

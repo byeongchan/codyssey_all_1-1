@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60" shape-rendering="crispEdges">
+<defs>
+  <pattern id="lights" width="6" height="8" patternUnits="userSpaceOnUse"><path fill="white" d="M1 1h2v2H1zM4 5h1v2H4z"/></pattern>
+  <path id="row" d="M0 60V38h5v-7h5v-5h2v5h5v18h4V37h8v-3h3v3h5v12h5V40h6v-3h4v3h4v14h12v6zm180 0V36h-8v8h-3V24h-4v-3h-4v3h-6v23h-4V36h-8v-6h-2v6h-3v14h-5V40h-10v13h-9v7z"/>
+  <path id="cloud" d="M0 9V7h3V5h4V2h3V0h6v2h3v3h5v2h3v2z"/>
+</defs>
+<g fill="#9466e3">
+<g opacity=".35"><use href="#cloud" x="2" y="12"/><use href="#cloud" x="133" y="5"/><use href="#cloud" x="105" y="22"/></g>
+<path d="M0 60V47h8V36h10v-8h3v-3h4v3h4v16h5V32h4v-4h3v4h5v15h11v-4h7v11h55V36h6v-4h3v4h5v9h9V29h7v-4h2v4h5v19h8V32h4v-4h12v32z" opacity=".22"/>
+<use href="#row" opacity=".63"/>
+<use href="#row" fill="url(#lights)" opacity=".7"/>
+<path d="M0 58h180v2H0zM36 9h2v3h3v2h-3v3h-2v-3h-3v-2h3zM54 29h2v2h-2zm117-18h2v2h-2z"/>
+</g></svg>
